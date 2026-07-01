@@ -2,7 +2,7 @@
 
 Fake News Detection in Python
 
-This project has been prepared and adapted for GitHub by Arshpreet Singh (@Arshpreet0005). It uses natural language processing and machine learning techniques to classify fake news articles with scikit-learn.
+This project has been prepared and adapted by Arshpreet Singh (@Arshpreet0005). It uses natural language processing and machine learning techniques to classify fake news articles with scikit-learn.
 
 ## Getting Started
 
