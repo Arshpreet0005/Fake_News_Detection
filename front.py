@@ -3,44 +3,34 @@ Author: Arshpreet Singh
 GitHub: @Arshpreet0005
 """
 
-from flask import Flask, render_template, request
-import pandas as pd
-import sklearn
-import itertools
-import numpy as np
-import seaborn as sb
-import re
-import nltk
+from flask import Flask, render_template, request, url_for
 import pickle
-from sklearn.feature_extraction.text import TfidfVectorizer
-from matplotlib import pyplot as plt
-from sklearn.linear_model import PassiveAggressiveClassifier
-from nltk.stem import WordNetLemmatizer
-from nltk.corpus import stopwords
 
-app = Flask(__name__,template_folder='./templates',static_folder='./static')
+# Serve static files from the repository root so existing CSS/images load.
+app = Flask(__name__, template_folder='templates', static_folder='.')
 
-loaded_model = pickle.load(open('model.pkl', 'rb'))
-lemmatizer = WordNetLemmatizer()
-stpwrds = set(stopwords.words('english'))
-tfidf_v = TfidfVectorizer()
-corpus = []
+# Load the trained pipeline saved as `final_model.sav`.
+try:
+    loaded_model = pickle.load(open('final_model.sav', 'rb'))
+except Exception:
+    loaded_model = None
 
-def fake_news_det(news):
-    review = news
-    review = re.sub(r'[^a-zA-Z\s]', '', review)
-    review = review.lower()
-    review = nltk.word_tokenize(review)
-    for y in review :
-        if y not in stpwrds :
-            corpus.append(lemmatizer.lemmatize(y))
-    input_data = [' '.join(corpus)]
-    vectorized_input_data = tfidf_v.transform(input_data)
-    prediction = loaded_model.predict(vectorized_input_data)
-    if prediction[0] == 0:
-        print("Prediction of the News :  Looking Fake⚠ News📰 ")
-    else:
-        print("Prediction of the News : Looking Real News📰 ")
+
+def fake_news_det(news: str) -> str:
+    """Return a concise prediction string using the loaded pipeline."""
+    if loaded_model is None:
+        return "Model not available. Please train or provide final_model.sav"
+    try:
+        pred = loaded_model.predict([news])[0]
+        prob_text = ""
+        if hasattr(loaded_model, 'predict_proba'):
+            probs = loaded_model.predict_proba([news])[0]
+            # assume binary [prob_false, prob_true]
+            score = probs[1] if len(probs) > 1 else probs[0]
+            prob_text = f" (truth probability: {score:.3f})"
+        return f"{pred}{prob_text}"
+    except Exception as e:
+        return f"Prediction error: {e}"
 
 @app.route('/')
 def home():
@@ -51,12 +41,10 @@ def home():
 @app.route('/predict', methods=['POST'])
 def predict():
     if request.method == 'POST':
-        message = request.form['news']
+        message = request.form.get('news', '')
         pred = fake_news_det(message)
-        print(pred)
         return render_template('index.html', prediction=pred)
-    else:
-        return render_template('index.html', prediction="Something went wrong")
+    return render_template('index.html', prediction="Something went wrong")
 
 
 
